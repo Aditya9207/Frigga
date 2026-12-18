@@ -66,8 +66,15 @@ test.describe('ReleaseMap Refined UI Verification', () => {
     // Filter resets and preserves inspection
     await page.getByRole('button', { name: 'Deploy', exact: true }).click();
     await expect(page.getByRole('heading', { name: /Snapshot Plan/ })).toBeVisible();
+    await page.screenshot({ path: `${SCREENSHOT_DIR}/07-history.png`, fullPage: true });
     await page.reload();
     await expect(page.getByRole('heading', { name: /Snapshot Plan/ })).toBeVisible();
+
+    // Capture clean Configuration page screenshot
+    await page.getByRole('link', { name: '← Workspace' }).click();
+    await page.getByRole('link', { name: 'Edit Configuration' }).click();
+    await expect(page.getByRole('heading', { name: '1. Services and Versions' })).toBeVisible();
+    await page.screenshot({ path: `${SCREENSHOT_DIR}/06-configuration.png`, fullPage: true });
 
     expect(consoleErrors).toEqual([]);
   });

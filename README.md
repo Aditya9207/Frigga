@@ -132,5 +132,11 @@ cd client && npm run build
 ### Blocked Plan Diagnostics
 ![Blocked Plan Diagnostics](docs/screenshots/05-blocked-plan.png)
 
+### Configuration Editor
+![Configuration Editor](docs/screenshots/06-configuration.png)
+
+### Plan History
+![Plan History](docs/screenshots/07-history.png)
+
 ## Code0 Experience
 See [docs/code0-experience.md](docs/code0-experience.md) for the template to record genuine Code0 VS Code extension activities, independent verification, and outcomes.
