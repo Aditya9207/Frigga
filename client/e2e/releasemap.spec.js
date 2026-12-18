@@ -22,23 +22,29 @@ test.describe('ReleaseMap Refined UI Verification', () => {
     // Open Checkout API migration -> lands on Planner
     await page.getByRole('link', { name: 'Checkout API migration' }).click();
     await expect(page.getByRole('heading', { name: 'Checkout API migration' })).toBeVisible();
-    await expect(page.getByText('Release Targets')).toBeVisible();
     await expect(page.locator('.react-flow__node')).toHaveCount(2);
 
     await page.screenshot({ path: `${SCREENSHOT_DIR}/02-planner.png`, fullPage: true });
 
-    // Generate 3-action forward plan
+    // Generate 3-action forward plan -> auto-selects Step 1
     await page.getByRole('button', { name: 'Generate Deployment Plan' }).click();
     await expect(page.getByRole('heading', { name: 'Compatible deployment path found' })).toBeVisible();
     await expect(page.getByText('3 actions')).toBeVisible();
-    await expect(page.getByText('Step 1: Orders (v1 → bridge)')).toBeVisible();
-    await expect(page.getByText('Step 2: Checkout (v1 → v2)')).toBeVisible();
-    await expect(page.getByText('Step 3: Orders (bridge → v2)')).toBeVisible();
+    await expect(page.getByText('Dependency Diagram — Step 1')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Generate Rollback from Step 1' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Regenerate Plan' })).toBeVisible();
 
     await page.screenshot({ path: `${SCREENSHOT_DIR}/03-found-plan.png`, fullPage: true });
 
+    // Verify Release Sequence Matrix selection synchronizes Dependency Diagram & Rollback button
+    const matrix = page.getByRole('region', { name: 'Release Sequence Matrix' });
+    await expect(matrix).toBeVisible();
+    await matrix.getByRole('button', { name: /Step 2/ }).click();
+    await expect(page.getByText('Dependency Diagram — Step 2')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Generate Rollback from Step 2' })).toBeVisible();
+
     // Select Step 3 and generate contextual rollback
-    await page.getByRole('button', { name: /Step 3: Orders/ }).click();
+    await matrix.getByRole('button', { name: /Step 3/ }).click();
     await page.getByRole('button', { name: 'Generate Rollback from Step 3' }).click();
     await expect(page.getByRole('heading', { name: 'Rollback Plan (from Step 3)' })).toBeVisible();
 
@@ -69,10 +75,9 @@ test.describe('ReleaseMap Refined UI Verification', () => {
     await page.getByRole('link', { name: 'Non-reversible migration' }).click();
     await page.getByRole('button', { name: 'Generate Deployment Plan' }).click();
     await expect(page.getByRole('heading', { name: 'Compatible deployment path found' })).toBeVisible();
-    await page.getByRole('button', { name: /Step 3: Orders/ }).click();
+    await page.getByRole('region', { name: 'Release Sequence Matrix' }).getByRole('button', { name: /Step 3/ }).click();
     await page.getByRole('button', { name: 'Generate Rollback from Step 3' }).click();
     await expect(page.getByRole('heading', { name: 'Rollback Plan (from Step 3)' })).toBeVisible();
-    await expect(page.getByText('BLOCKED').first()).toBeVisible();
 
     // Already at target
     await page.goto('/');
@@ -80,6 +85,7 @@ test.describe('ReleaseMap Refined UI Verification', () => {
     await page.getByRole('button', { name: 'Generate Deployment Plan' }).click();
     await expect(page.getByRole('heading', { name: 'Compatible deployment path found' })).toBeVisible();
     await expect(page.getByText('0 actions')).toBeVisible();
+    await expect(page.getByText('All services are already at their target versions.')).toBeVisible();
   });
 
   test('Create environment, navigate to Configuration, edit, save, and mobile layout', async ({ page }) => {

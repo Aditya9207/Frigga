@@ -1,3 +1,5 @@
+import { ReleaseSequenceMatrix } from './ReleaseSequenceMatrix.jsx';
+
 function getServiceName(model, serviceId) {
   return model?.services?.find((s) => s.id === serviceId)?.name || serviceId;
 }
@@ -62,6 +64,7 @@ export function PlanResultPanel({
   rollbackPlan,
   rollbackSelectedStepIndex = 0,
   onSelectRollbackStep,
+  graphNode,
   title,
 }) {
   if (!plan) {
@@ -81,20 +84,34 @@ export function PlanResultPanel({
 
   const model = plan.snapshot;
   const actionCount = plan.metrics?.actions ?? 0;
+  const selectedStep = plan.steps?.[selectedStepIndex] ?? plan.steps?.[0];
+  const selectedSvcName = selectedStep?.action ? getServiceName(model, selectedStep.action.serviceId) : null;
 
   return (
-    <section className="panel" style={{ marginTop: '1.25rem' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '0.85rem' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-          <h2 style={{ margin: 0, fontSize: '1.1rem', color: plan.status === 'FOUND' ? '#15803d' : '#b91c1c' }}>
-            {headingText}
-          </h2>
-          <span className={`badge ${plan.status === 'FOUND' ? 'badge-success' : 'badge-danger'}`}>
-            {plan.status}
-          </span>
-        </div>
+    <section className="panel" style={{ marginTop: '1rem' }}>
+      <div
+        style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          flexWrap: 'wrap',
+          gap: '0.5rem',
+          marginBottom: '0.9rem',
+          paddingBottom: '0.65rem',
+          borderBottom: '1px solid var(--border)',
+        }}
+      >
+        <h2
+          style={{
+            margin: 0,
+            fontSize: '1.1rem',
+            color: plan.status === 'FOUND' ? 'var(--compatible)' : 'var(--blocked)',
+          }}
+        >
+          {headingText}
+        </h2>
         {plan.status === 'FOUND' && (
-          <div style={{ fontSize: '0.9rem', fontWeight: 600, color: '#0f172a' }}>
+          <div className="mono" style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--ink)' }}>
             {actionCount} {actionCount === 1 ? 'action' : 'actions'}
           </div>
         )}
@@ -102,70 +119,166 @@ export function PlanResultPanel({
 
       {plan.status === 'FOUND' && (
         <>
-          {isRollback && actionCount === 0 && (
-            <p style={{ margin: '0 0 0.75rem', fontSize: '0.875rem', color: '#475569' }}>
-              Already at the baseline state — 0 rollback actions needed.
-            </p>
-          )}
+          <ReleaseSequenceMatrix
+            plan={plan}
+            selectedStepIndex={selectedStepIndex}
+            onSelectStep={onSelectStep}
+          />
 
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.55rem' }}>
-            {plan.steps.map((step) => {
-              const isSelected = step.index === selectedStepIndex;
-              const svcName = step.action ? getServiceName(model, step.action.serviceId) : null;
-              const explanation = explainStepCompatibility(model, step, isRollback);
+          {/* Synchronized Inspection Workspace */}
+          <div
+            className="inspection-grid"
+            style={{
+              display: 'grid',
+              gridTemplateColumns: graphNode ? '1.35fr 1fr' : '1fr',
+              gap: '1rem',
+              alignItems: 'start',
+            }}
+          >
+            {graphNode && <div>{graphNode}</div>}
 
-              return (
-                <button
-                  key={step.index}
-                  type="button"
-                  onClick={() => onSelectStep?.(step.index)}
-                  style={{
-                    textAlign: 'left',
-                    width: '100%',
-                    padding: '0.75rem 0.9rem',
-                    borderRadius: 6,
-                    border: isSelected ? '1px solid #2563eb' : '1px solid #e2e8f0',
-                    borderLeft: isSelected ? '4px solid #2563eb' : '1px solid #e2e8f0',
-                    background: isSelected ? '#eff6ff' : '#ffffff',
-                    cursor: 'pointer',
-                  }}
-                >
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem' }}>
-                    <div style={{ fontWeight: 600, fontSize: '0.9rem', color: '#0f172a' }}>
-                      Step {step.index}:{' '}
-                      {step.action
-                        ? `${svcName} (${step.action.from} → ${step.action.to})`
-                        : isRollback
-                        ? 'Rollback Start State'
-                        : 'Baseline State'}
-                    </div>
-                    {isSelected && (
-                      <span className="badge badge-neutral" style={{ fontSize: '0.72rem' }}>
-                        Selected
-                      </span>
-                    )}
+            <div
+              style={{
+                border: '1px solid var(--border)',
+                borderRadius: 6,
+                padding: '1rem',
+                background: 'var(--surface-muted)',
+              }}
+            >
+              {!isRollback && actionCount === 0 && (
+                <p style={{ margin: '0 0 0.75rem', fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
+                  All services are already at their target versions.
+                </p>
+              )}
+              {isRollback && actionCount === 0 && (
+                <p style={{ margin: '0 0 0.75rem', fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
+                  Already at the baseline state — 0 rollback actions needed.
+                </p>
+              )}
+
+              {selectedStep && (
+                <div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
+                    <span style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--copper)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                      Step {selectedStep.index}
+                    </span>
+                    <span className="badge badge-success">Compatible</span>
                   </div>
-                  <div style={{ fontSize: '0.84rem', color: '#334155', marginTop: 4 }}>{explanation}</div>
-                </button>
-              );
-            })}
+
+                  <div style={{ fontWeight: 700, fontSize: '1.05rem', color: 'var(--ink)' }}>
+                    {selectedStep.action
+                      ? `${selectedSvcName} — ${isRollback ? 'Rollback Action' : 'Deployment Action'}`
+                      : isRollback
+                      ? 'Rollback Start State'
+                      : 'Baseline State'}
+                  </div>
+
+                  {selectedStep.action ? (
+                    <div
+                      className="mono"
+                      style={{
+                        marginTop: '0.45rem',
+                        padding: '0.45rem 0.65rem',
+                        background: 'var(--surface)',
+                        border: '1px solid var(--border)',
+                        borderRadius: 4,
+                        fontSize: '0.92rem',
+                        fontWeight: 600,
+                        color: 'var(--ink)',
+                      }}
+                    >
+                      {selectedStep.action.from} <span style={{ color: 'var(--copper)' }}>→</span> {selectedStep.action.to}
+                    </div>
+                  ) : (
+                    <div
+                      className="mono"
+                      style={{
+                        marginTop: '0.45rem',
+                        padding: '0.45rem 0.65rem',
+                        background: 'var(--surface)',
+                        border: '1px solid var(--border)',
+                        borderRadius: 4,
+                        fontSize: '0.8rem',
+                        color: 'var(--text-secondary)',
+                      }}
+                    >
+                      {Object.entries(selectedStep.state)
+                        .map(([k, v]) => `${k}=${v}`)
+                        .join(' · ')}
+                    </div>
+                  )}
+
+                  <div style={{ marginTop: '0.75rem' }}>
+                    <div style={{ fontSize: '0.76rem', fontWeight: 700, color: 'var(--ink)', textTransform: 'uppercase', letterSpacing: '0.03em' }}>
+                      Why this works
+                    </div>
+                    <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', margin: '0.25rem 0 0' }}>
+                      {explainStepCompatibility(model, selectedStep, isRollback)}
+                    </p>
+                  </div>
+
+                  {selectedStep.action && (() => {
+                    const svc = model?.services?.find((s) => s.id === selectedStep.action.serviceId);
+                    const rel = svc?.releases?.find((r) => r.id === selectedStep.action.to);
+                    const reqs = rel?.requires || [];
+                    if (reqs.length === 0) return null;
+                    return (
+                      <div style={{ marginTop: '0.65rem', fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
+                        <strong style={{ color: 'var(--ink)' }}>Active requirements:</strong>{' '}
+                        <span className="mono">
+                          {reqs.map((r) => `${r.providerId}:${r.api}@${r.version}`).join(', ')}
+                        </span>
+                      </div>
+                    );
+                  })()}
+
+                  {!isRollback && onGenerateRollback && (
+                    <div style={{ marginTop: '0.9rem' }}>
+                      <button
+                        type="button"
+                        className="btn btn-primary"
+                        style={{ width: '100%' }}
+                        disabled={rollbackLoading}
+                        onClick={() => onGenerateRollback(plan.id, selectedStepIndex)}
+                      >
+                        {rollbackLoading ? 'Planning Rollback...' : `Generate Rollback from Step ${selectedStepIndex}`}
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
           </div>
 
-          {!isRollback && onGenerateRollback && (
-            <div style={{ marginTop: '0.9rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem' }}>
-              <span style={{ fontSize: '0.84rem', color: '#475569' }}>
-                Select any step above to inspect its dependency state or plan a rollback from that step.
-              </span>
-              <button
-                type="button"
-                className="btn"
-                disabled={rollbackLoading}
-                onClick={() => onGenerateRollback(plan.id, selectedStepIndex)}
-              >
-                {rollbackLoading ? 'Planning Rollback...' : `Generate Rollback from Step ${selectedStepIndex}`}
-              </button>
+          {/* Expandable Complete Sequence */}
+          <details key={`seq-${plan.id}`} style={{ marginTop: '0.9rem', fontSize: '0.84rem', color: 'var(--text-secondary)' }}>
+            <summary style={{ cursor: 'pointer', fontWeight: 600, color: 'var(--ink)' }}>
+              Complete Step-by-Step Sequence ({plan.steps.length} states)
+            </summary>
+            <div style={{ marginTop: '0.5rem', display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
+              {plan.steps.map((step) => (
+                <div
+                  key={step.index}
+                  style={{
+                    padding: '0.55rem 0.75rem',
+                    borderRadius: 4,
+                    border: '1px solid var(--border)',
+                    background: 'var(--surface)',
+                  }}
+                >
+                  <div style={{ fontWeight: 600, color: 'var(--ink)' }}>
+                    Step {step.index}:{' '}
+                    {step.action
+                      ? `${getServiceName(model, step.action.serviceId)} (${step.action.from} → ${step.action.to})`
+                      : isRollback
+                      ? 'Rollback Start State'
+                      : 'Baseline State'}
+                  </div>
+                  <div style={{ marginTop: 2 }}>{explainStepCompatibility(model, step, isRollback)}</div>
+                </div>
+              ))}
             </div>
-          )}
+          </details>
         </>
       )}
 
@@ -217,7 +330,7 @@ export function PlanResultPanel({
       )}
 
       {/* Collapsible technical search metrics & diagnostics */}
-      <details style={{ marginTop: '0.9rem', fontSize: '0.84rem', color: '#475569' }}>
+      <details key={`diag-${plan.id}`} style={{ marginTop: '0.75rem', fontSize: '0.82rem', color: 'var(--text-secondary)' }}>
         <summary style={{ cursor: 'pointer', fontWeight: 600 }}>
           Search Metrics &amp; Technical Diagnostics
         </summary>
@@ -225,9 +338,9 @@ export function PlanResultPanel({
           style={{
             marginTop: '0.5rem',
             padding: '0.65rem',
-            background: '#f8fafc',
-            borderRadius: 6,
-            border: '1px solid #e2e8f0',
+            background: 'var(--surface-muted)',
+            borderRadius: 4,
+            border: '1px solid var(--border)',
           }}
         >
           <div className="mono">

@@ -46,9 +46,12 @@ export function PlannerPage() {
     try {
       const result = await api.generatePlan(id, project.revision);
       setPlan(result);
-      setSelectedStepIndex(0);
       if (result.status === 'FOUND') {
+        const initialStep = (result.metrics?.actions ?? 0) > 0 ? 1 : 0;
+        setSelectedStepIndex(initialStep);
         setGraphMode('step');
+      } else {
+        setSelectedStepIndex(0);
       }
     } catch (err) {
       setError(err.message || 'Failed to generate deployment plan.');
@@ -107,17 +110,49 @@ export function PlannerPage() {
       ? `Step ${selectedStepIndex}`
       : 'Current (Baseline) State';
 
+  const graphElement = (
+    <div>
+      <div style={{ display: 'flex', gap: '0.45rem', marginBottom: '0.45rem', flexWrap: 'wrap' }}>
+        <button
+          type="button"
+          className={`btn btn-sm ${graphMode === 'baseline' ? 'btn-primary' : ''}`}
+          onClick={() => setGraphMode('baseline')}
+        >
+          View Current
+        </button>
+        <button
+          type="button"
+          className={`btn btn-sm ${graphMode === 'target' ? 'btn-primary' : ''}`}
+          onClick={() => setGraphMode('target')}
+        >
+          View Target
+        </button>
+        {plan?.status === 'FOUND' && (
+          <button
+            type="button"
+            className={`btn btn-sm ${graphMode === 'step' ? 'btn-primary' : ''}`}
+            onClick={() => setGraphMode('step')}
+          >
+            View Step {selectedStepIndex}
+          </button>
+        )}
+      </div>
+      <DependencyGraph project={project} activeState={activeGraphState} viewLabel={graphLabel} />
+    </div>
+  );
+
   return (
     <div className="container">
-      {/* Header */}
+      {/* Workspace Header */}
       <div
+        className="panel"
         style={{
           display: 'flex',
           justifyContent: 'space-between',
           alignItems: 'flex-start',
           flexWrap: 'wrap',
           gap: '1rem',
-          marginBottom: '1.25rem',
+          marginBottom: '1rem',
         }}
       >
         <div>
@@ -127,119 +162,80 @@ export function PlannerPage() {
             </Link>
             <span className="badge badge-neutral mono">Rev {project.revision}</span>
           </div>
-          <h1 style={{ margin: 0, fontSize: '1.5rem' }}>{project.name}</h1>
+          <h1 style={{ margin: 0, fontSize: '1.45rem', fontWeight: 700 }}>{project.name}</h1>
           {project.description && (
-            <p style={{ margin: '0.3rem 0 0', color: '#475569', fontSize: '0.95rem', maxWidth: 680 }}>
+            <p style={{ margin: '0.25rem 0 0', color: 'var(--text-secondary)', fontSize: '0.9rem', maxWidth: 680 }}>
               {project.description}
             </p>
           )}
+          {/* Compact Release Targets Summary */}
+          <div
+            className="mono"
+            style={{
+              marginTop: '0.6rem',
+              display: 'flex',
+              flexWrap: 'wrap',
+              gap: '0.85rem',
+              fontSize: '0.8rem',
+              color: 'var(--ink)',
+            }}
+          >
+            {project.services.map((svc) => (
+              <span key={svc.id}>
+                <strong>{svc.name}:</strong> {project.baseline[svc.id]} →{' '}
+                <span style={{ color: 'var(--copper)', fontWeight: 600 }}>{project.target[svc.id]}</span>
+              </span>
+            ))}
+          </div>
         </div>
 
-        <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+        <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap' }}>
           <Link to={`/projects/${id}/config`} className="btn">
             Edit Configuration
           </Link>
           <Link to={`/projects/${id}/history`} className="btn">
             Plan History
           </Link>
+          <button
+            type="button"
+            className="btn btn-primary"
+            onClick={handleGeneratePlan}
+            disabled={planning}
+          >
+            {planning
+              ? 'Generating Plan...'
+              : plan?.status === 'FOUND'
+              ? 'Regenerate Plan'
+              : 'Generate Deployment Plan'}
+          </button>
         </div>
       </div>
 
       {error && <div className="alert alert-danger">{error}</div>}
 
-      {/* Summary & Primary Action */}
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: '380px 1fr',
-          gap: '1.25rem',
-          alignItems: 'start',
-        }}
-        className="planner-grid"
-      >
-        <section className="panel">
-          <h2 style={{ margin: '0 0 0.75rem', fontSize: '1rem' }}>Release Targets</h2>
-          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.875rem', marginBottom: '1rem' }}>
-            <thead>
-              <tr style={{ borderBottom: '1px solid #e2e8f0', textAlign: 'left', color: '#64748b' }}>
-                <th style={{ padding: '0.4rem 0' }}>Service</th>
-                <th style={{ padding: '0.4rem 0' }}>Current</th>
-                <th style={{ padding: '0.4rem 0' }}>Target</th>
-              </tr>
-            </thead>
-            <tbody>
-              {project.services.map((svc) => (
-                <tr key={svc.id} style={{ borderBottom: '1px solid #f1f5f9' }}>
-                  <td style={{ padding: '0.5rem 0', fontWeight: 600 }}>{svc.name}</td>
-                  <td className="mono" style={{ padding: '0.5rem 0', color: '#475569' }}>
-                    {project.baseline[svc.id]}
-                  </td>
-                  <td className="mono" style={{ padding: '0.5rem 0', color: '#2563eb', fontWeight: 600 }}>
-                    {project.target[svc.id]}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+      {/* Before a plan is generated, show the Dependency Diagram */}
+      {!plan && graphElement}
 
-          <button
-            type="button"
-            className="btn btn-primary"
-            style={{ width: '100%', padding: '0.6rem 1rem', fontSize: '0.95rem' }}
-            onClick={handleGeneratePlan}
-            disabled={planning}
-          >
-            {planning ? 'Generating Plan...' : 'Generate Deployment Plan'}
-          </button>
-        </section>
-
-        <div>
-          <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '0.5rem' }}>
-            <button
-              type="button"
-              className={`btn btn-sm ${graphMode === 'baseline' ? 'btn-primary' : ''}`}
-              onClick={() => setGraphMode('baseline')}
-            >
-              View Current
-            </button>
-            <button
-              type="button"
-              className={`btn btn-sm ${graphMode === 'target' ? 'btn-primary' : ''}`}
-              onClick={() => setGraphMode('target')}
-            >
-              View Target
-            </button>
-            {plan?.status === 'FOUND' && (
-              <button
-                type="button"
-                className={`btn btn-sm ${graphMode === 'step' ? 'btn-primary' : ''}`}
-                onClick={() => setGraphMode('step')}
-              >
-                View Step {selectedStepIndex}
-              </button>
-            )}
-          </div>
-
-          <DependencyGraph project={project} activeState={activeGraphState} viewLabel={graphLabel} />
-        </div>
-      </div>
-
-      <PlanResultPanel
-        plan={plan}
-        selectedStepIndex={selectedStepIndex}
-        onSelectStep={(idx) => {
-          setSelectedStepIndex(idx);
-          setGraphMode('step');
-        }}
-        onGenerateRollback={handleGenerateRollback}
-        rollbackLoading={rollbackLoading}
-        rollbackPlan={rollbackPlan}
-        rollbackSelectedStepIndex={rollbackSelectedStepIndex}
-        onSelectRollbackStep={(idx) => {
-          setRollbackSelectedStepIndex(idx);
-          setGraphMode('rollback-step');
-        }}
-      />
+      {/* After a plan is generated, show Matrix + Synchronized Inspection Workspace */}
+      {plan && (
+        <PlanResultPanel
+          plan={plan}
+          selectedStepIndex={selectedStepIndex}
+          onSelectStep={(idx) => {
+            setSelectedStepIndex(idx);
+            setGraphMode('step');
+          }}
+          onGenerateRollback={handleGenerateRollback}
+          rollbackLoading={rollbackLoading}
+          rollbackPlan={rollbackPlan}
+          rollbackSelectedStepIndex={rollbackSelectedStepIndex}
+          onSelectRollbackStep={(idx) => {
+            setRollbackSelectedStepIndex(idx);
+            setGraphMode('rollback-step');
+          }}
+          graphNode={plan.status === 'FOUND' ? graphElement : null}
+        />
+      )}
     </div>
   );
 }

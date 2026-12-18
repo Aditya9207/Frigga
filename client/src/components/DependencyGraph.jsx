@@ -26,27 +26,39 @@ export function DependencyGraph({ project, activeState, viewLabel }) {
         data: {
           label: (
             <div style={{ textAlign: 'left', fontSize: '0.78rem', lineHeight: 1.4 }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <strong style={{ color: '#0f172a', fontSize: '0.85rem' }}>{svc.name}</strong>
-                <span className="mono" style={{ color: '#2563eb', fontWeight: 600 }}>
+              <div
+                style={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  borderBottom: '1px solid #D7D9D5',
+                  paddingBottom: 4,
+                  marginBottom: 5,
+                }}
+              >
+                <strong style={{ color: '#172D3E', fontSize: '0.84rem' }}>{svc.name}</strong>
+                <span className="mono" style={{ color: '#BE602E', fontWeight: 600 }}>
                   {activeReleaseId}
                 </span>
               </div>
-              <div style={{ color: '#475569', marginTop: 4 }}>
-                <strong>Provides:</strong> <span className="mono">{providesText}</span>
+              <div style={{ color: '#68747B' }}>
+                <strong style={{ color: '#172D3E' }}>Provides:</strong>{' '}
+                <span className="mono">{providesText}</span>
               </div>
-              <div style={{ color: '#475569', marginTop: 2 }}>
-                <strong>Requires:</strong> <span className="mono">{requiresText}</span>
+              <div style={{ color: '#68747B', marginTop: 2 }}>
+                <strong style={{ color: '#172D3E' }}>Requires:</strong>{' '}
+                <span className="mono">{requiresText}</span>
               </div>
             </div>
           ),
         },
         style: {
-          background: '#ffffff',
-          border: '1px solid #cbd5e1',
-          borderRadius: 8,
+          background: '#FFFFFF',
+          border: '1px solid #BFC3BD',
+          borderRadius: 4,
           padding: '10px 12px',
-          width: 230,
+          width: 235,
+          boxShadow: 'none',
         },
       };
     });
@@ -73,23 +85,24 @@ export function DependencyGraph({ project, activeState, viewLabel }) {
           label: `${req.api}@${req.version} (${satisfied ? 'Compatible' : 'Unmet'})`,
           animated: !satisfied,
           style: {
-            stroke: satisfied ? '#15803d' : '#b91c1c',
+            stroke: satisfied ? '#327D65' : '#B54843',
             strokeWidth: 2,
           },
           labelStyle: {
-            fill: satisfied ? '#15803d' : '#b91c1c',
+            fill: satisfied ? '#327D65' : '#B54843',
             fontSize: 11,
             fontWeight: 600,
+            fontFamily: 'JetBrains Mono, monospace',
           },
           labelBgPadding: [6, 4],
-          labelBgBorderRadius: 4,
+          labelBgBorderRadius: 3,
           labelBgStyle: {
-            fill: '#ffffff',
+            fill: '#FFFFFF',
             fillOpacity: 0.96,
           },
           markerEnd: {
             type: MarkerType.ArrowClosed,
-            color: satisfied ? '#15803d' : '#b91c1c',
+            color: satisfied ? '#327D65' : '#B54843',
           },
         });
       }
@@ -98,27 +111,45 @@ export function DependencyGraph({ project, activeState, viewLabel }) {
     return { nodes: builtNodes, edges: builtEdges };
   }, [project, activeState]);
 
+  const serviceCount = project?.services?.length ?? 0;
+  const canvasHeight = serviceCount <= 2 ? 260 : serviceCount <= 4 ? 340 : 420;
+  const headerHeight = 40;
+
   return (
-    <div style={{ height: 340, border: '1px solid #e2e8f0', borderRadius: 8, background: '#f8fafc' }}>
+    <div style={{ height: canvasHeight + headerHeight, border: '1px solid var(--border)', borderRadius: 6, background: 'var(--surface-muted)' }}>
       <div
         style={{
-          padding: '0.45rem 0.85rem',
-          borderBottom: '1px solid #e2e8f0',
-          background: '#ffffff',
+          height: headerHeight,
+          padding: '0.5rem 0.9rem',
+          borderBottom: '1px solid var(--border)',
+          background: 'var(--surface)',
           fontSize: '0.8rem',
-          color: '#475569',
+          color: 'var(--text-secondary)',
           display: 'flex',
           justifyContent: 'space-between',
+          alignItems: 'center',
+          borderTopLeftRadius: 6,
+          borderTopRightRadius: 6,
         }}
       >
         <span>
-          Dependency Map — <strong>{viewLabel}</strong>
+          Dependency Diagram — <strong style={{ color: 'var(--ink)' }}>{viewLabel}</strong>
         </span>
-        <span>Green = Compatible · Red = Unmet requirement</span>
+        <span>
+          <span style={{ color: 'var(--compatible)', fontWeight: 600 }}>Compatible</span> ·{' '}
+          <span style={{ color: 'var(--blocked)', fontWeight: 600 }}>Unmet</span>
+        </span>
       </div>
-      <div style={{ height: 298 }}>
-        <ReactFlow nodes={nodes} edges={edges} fitView fitViewOptions={{ padding: 0.25 }} nodesDraggable={false}>
-          <Background gap={16} size={1} color="#e2e8f0" />
+      <div style={{ height: canvasHeight }}>
+        <ReactFlow
+          key={`rf-${serviceCount}`}
+          nodes={nodes}
+          edges={edges}
+          fitView
+          fitViewOptions={{ padding: 0.25 }}
+          nodesDraggable={false}
+        >
+          <Background gap={18} size={1} color="#D7D9D5" />
           <Controls showInteractive={false} />
         </ReactFlow>
       </div>
