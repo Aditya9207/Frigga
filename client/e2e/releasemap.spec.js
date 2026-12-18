@@ -1,0 +1,110 @@
+import { test, expect } from '@playwright/test';
+
+const SCREENSHOT_DIR = '../docs/screenshots';
+
+test.describe('ReleaseMap Refined UI Verification', () => {
+  test('Library, Planner 3-step Checkout migration, step selection, rollback, history auto-select, and screenshots', async ({
+    page,
+  }) => {
+    const consoleErrors = [];
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') consoleErrors.push(msg.text());
+    });
+
+    await page.goto('/');
+    await expect(page.getByRole('heading', { name: 'Environment Library' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Demonstrations' })).toBeVisible();
+    await expect(page.getByText('Checkout API migration')).toBeVisible();
+    await expect(page.getByText('Recommended', { exact: true })).toBeVisible();
+
+    await page.screenshot({ path: `${SCREENSHOT_DIR}/01-library.png`, fullPage: true });
+
+    // Open Checkout API migration -> lands on Planner
+    await page.getByRole('link', { name: 'Checkout API migration' }).click();
+    await expect(page.getByRole('heading', { name: 'Checkout API migration' })).toBeVisible();
+    await expect(page.getByText('Release Targets')).toBeVisible();
+    await expect(page.locator('.react-flow__node')).toHaveCount(2);
+
+    await page.screenshot({ path: `${SCREENSHOT_DIR}/02-planner.png`, fullPage: true });
+
+    // Generate 3-action forward plan
+    await page.getByRole('button', { name: 'Generate Deployment Plan' }).click();
+    await expect(page.getByRole('heading', { name: 'Compatible deployment path found' })).toBeVisible();
+    await expect(page.getByText('3 actions')).toBeVisible();
+    await expect(page.getByText('Step 1: Orders (v1 → bridge)')).toBeVisible();
+    await expect(page.getByText('Step 2: Checkout (v1 → v2)')).toBeVisible();
+    await expect(page.getByText('Step 3: Orders (bridge → v2)')).toBeVisible();
+
+    await page.screenshot({ path: `${SCREENSHOT_DIR}/03-found-plan.png`, fullPage: true });
+
+    // Select Step 3 and generate contextual rollback
+    await page.getByRole('button', { name: /Step 3: Orders/ }).click();
+    await page.getByRole('button', { name: 'Generate Rollback from Step 3' }).click();
+    await expect(page.getByRole('heading', { name: 'Rollback Plan (from Step 3)' })).toBeVisible();
+
+    await page.screenshot({ path: `${SCREENSHOT_DIR}/04-rollback-plan.png`, fullPage: true });
+
+    // Check Plan History auto-selects most recent plan and persists across refresh
+    await page.getByRole('link', { name: 'Plan History' }).click();
+    await expect(page.getByRole('heading', { name: /Plan History/ })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /Snapshot Plan/ })).toBeVisible();
+    await page.reload();
+    await expect(page.getByRole('heading', { name: /Snapshot Plan/ })).toBeVisible();
+
+    expect(consoleErrors).toEqual([]);
+  });
+
+  test('Direct-only blocked, Non-reversible, and Already-at-target scenarios', async ({ page }) => {
+    await page.goto('/');
+
+    // Direct-only blocked
+    await page.getByRole('link', { name: 'Direct-only migration (blocked)' }).click();
+    await page.getByRole('button', { name: 'Generate Deployment Plan' }).click();
+    await expect(page.getByRole('heading', { name: 'Deployment plan blocked' })).toBeVisible();
+    await expect(page.getByText(/Why candidate transitions were rejected/)).toBeVisible();
+    await page.screenshot({ path: `${SCREENSHOT_DIR}/05-blocked-plan.png`, fullPage: true });
+
+    // Non-reversible
+    await page.goto('/');
+    await page.getByRole('link', { name: 'Non-reversible migration' }).click();
+    await page.getByRole('button', { name: 'Generate Deployment Plan' }).click();
+    await expect(page.getByRole('heading', { name: 'Compatible deployment path found' })).toBeVisible();
+    await page.getByRole('button', { name: /Step 3: Orders/ }).click();
+    await page.getByRole('button', { name: 'Generate Rollback from Step 3' }).click();
+    await expect(page.getByRole('heading', { name: 'Rollback Plan (from Step 3)' })).toBeVisible();
+    await expect(page.getByText('BLOCKED').first()).toBeVisible();
+
+    // Already at target
+    await page.goto('/');
+    await page.getByRole('link', { name: 'Already at target' }).click();
+    await page.getByRole('button', { name: 'Generate Deployment Plan' }).click();
+    await expect(page.getByRole('heading', { name: 'Compatible deployment path found' })).toBeVisible();
+    await expect(page.getByText('0 actions')).toBeVisible();
+  });
+
+  test('Create environment, navigate to Configuration, edit, save, and mobile layout', async ({ page }) => {
+    await page.goto('/');
+    const uniqueName = `E2E Refined Env ${Date.now()}`;
+    await page.getByLabel('Environment Name').fill(uniqueName);
+    await page.getByRole('button', { name: 'Create Environment' }).click();
+
+    await expect(page.getByRole('heading', { name: uniqueName })).toBeVisible();
+
+    // Navigate to Edit Configuration
+    await page.getByRole('link', { name: 'Edit Configuration' }).click();
+    await expect(page.getByRole('heading', { name: '1. Services and Versions' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /2\. API Compatibility/ })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /3\. Allowed Transitions/ })).toBeVisible();
+
+    await page.getByRole('button', { name: '+ Add Service' }).click();
+    await expect(page.getByText('Unsaved changes')).toBeVisible();
+    await page.getByRole('button', { name: 'Save Configuration' }).click();
+    await expect(page.getByText('Saved')).toBeVisible();
+    await expect(page.getByText('Rev 2')).toBeVisible();
+
+    // Back to Planner & mobile viewport check
+    await page.getByRole('link', { name: '← Back to Planner' }).click();
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(page.getByRole('button', { name: 'Generate Deployment Plan' })).toBeVisible();
+  });
+});
