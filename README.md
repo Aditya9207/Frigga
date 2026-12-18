@@ -1,0 +1,123 @@
+# ReleaseMap
+
+**ReleaseMap** is a multi-service deployment compatibility and rollback planner built with the MERN stack (MongoDB, Express.js, React, Node.js). It models interconnected software services, their releases, API contracts (`provides` and `requires`), and explicitly permitted `deploy` and `rollback` transitions, then uses a deterministic Breadth-First Search (BFS) planner to find the shortest compatible sequence of release transitions—or explain why a plan is blocked.
+
+## Features
+- **Environment Library:** Create, list, open, and edit multi-service release environments (1–6 services, 1–3 releases per service).
+- **Explicit Compatibility Model:** Each release declares exact `api@version` contracts it provides and requires from named provider services.
+- **Deterministic BFS Planner:** Finds minimum-action compatible deployment sequences, supports intermediate bridge releases, and breaks equal-length ties deterministically.
+- **Blocked-Plan Diagnostics:** Reports `INVALID_BASELINE`, `INVALID_TARGET`, or `NO_COMPATIBLE_PATH` with unmet requirement details and sampled rejected transitions.
+- **Rollback Planner:** Computes compatible rollback paths back to the baseline from any selected step in a saved `FOUND` forward plan using explicitly declared `rollback` transitions.
+- **Atomic Revisions & Immutable Snapshots:** Prevents stale edits with `409 STALE_REVISION` checks and stores immutable model snapshots with every generated plan.
+- **Interactive Dependency Graph:** Visualizes services and contract satisfaction (satisfied vs. unmet) using React Flow.
+
+## Technology Stack
+- **Frontend:** React 19, Vite, React Router, `@xyflow/react` (React Flow)
+- **Backend:** Node.js, Express, Zod (validation), Mongoose (MongoDB ODM)
+- **Database:** MongoDB
+- **Testing:** Vitest, Supertest
+
+## Architecture
+```
+client/src/
+  api/client.js          # Fetch wrapper & typed ApiError
+  components/            # DependencyGraph (React Flow), PlanResultPanel
+  pages/                 # LibraryPage, WorkspacePage, HistoryPage
+
+server/src/
+  engine/                # Pure JS solver (no Express/MongoDB imports)
+    validateModel.js     # Zod + referential integrity validation
+    compileModel.js      # Sorted lookup maps for deterministic search
+    checkCompatibility.js# State-level contract satisfaction checker
+    findPlan.js          # BFS planner, diagnostics, path reconstruction
+  models/                # Mongoose schemas (Project, Plan)
+  services/              # Atomic revision updates & plan snapshot persistence
+  routes/                # Express REST endpoints (/api/projects, /api/plans)
+  fixtures/              # Seeded demo scenarios (bridge, direct-blocked, non-reversible, already-at-target)
+```
+
+## Setup & Installation
+
+### Prerequisites
+- Node.js (v24+ / LTS)
+- MongoDB running locally on `127.0.0.1:27017` (or MongoDB Atlas URI)
+
+### 1. Configure Environment Variables
+```bash
+cp server/.env.example server/.env
+cp client/.env.example client/.env
+```
+Edit `server/.env` and `client/.env` if your MongoDB URI or ports differ from the defaults (`PORT=4000`, `VITE_API_BASE_URL=http://localhost:4000/api`).
+
+### 2. Install Dependencies
+```bash
+cd server && npm install
+cd ../client && npm install
+```
+
+### 3. Seed Demonstration Data
+```bash
+cd server && npm run seed
+```
+This seeds four scenarios:
+1. **Checkout API migration** (3-action compatible bridge release plan + 3-action rollback)
+2. **Direct-only migration (blocked)** (`NO_COMPATIBLE_PATH` with rejection diagnostics)
+3. **Non-reversible migration** (forward plan succeeds, rollback blocked)
+4. **Already at target** (0-action `FOUND` plan)
+
+### 4. Run the Application
+In terminal 1 (Backend):
+```bash
+cd server && npm run dev
+```
+In terminal 2 (Frontend):
+```bash
+cd client && npm run dev
+```
+Open the Vite URL (default `http://localhost:5173`).
+
+## Testing
+Run unit and API integration tests (uses `TEST_MONGODB_URI` so development data is never touched):
+```bash
+cd server && npm test
+```
+*Actual result:* **16/16 passed** (`tests/engine.test.js`: 11 unit tests; `tests/api.test.js`: 5 Supertest + MongoDB integration tests).
+
+Run Playwright end-to-end tests (with both backend and frontend running):
+```bash
+cd client && npx playwright test
+```
+*Actual result:* **3/3 passed** (`e2e/releasemap.spec.js`), `0` console errors.
+
+Build the frontend production bundle:
+```bash
+cd client && npm run build
+```
+*Actual result:* **Passed** (`vite build`, 50 modules transformed).
+
+## REST API Summary
+- `GET /api/health` — API and MongoDB readiness check
+- `GET /api/projects` — List projects (paginated)
+- `POST /api/projects` — Create a new project
+- `GET /api/projects/:id` — Get full project model and revision
+- `PUT /api/projects/:id` — Update project with `expectedRevision` (returns `409 STALE_REVISION` on conflict)
+- `POST /api/projects/:id/plans` — Generate and save forward deploy plan
+- `GET /api/projects/:id/plans` — List saved plans for a project
+- `GET /api/plans/:id` — Get full plan with immutable snapshot
+- `POST /api/plans/:id/rollback` — Generate rollback plan from `stepIndex`
+
+## Known Limitations
+- **Manual Declarations:** Compatibility rules and permitted transitions must be declared manually; ReleaseMap does not infer API compatibility from source code or OpenAPI specs.
+- **Bounded Model Size:** Limited to 6 services and 3 releases per service to keep the state space bounded ($3^6 = 729$ states).
+- **Single-Version-Per-Service States:** Does not model canary traffic splitting, mixed-version pods, database schema migrations, or live cloud deployments.
+- **Prototype Scope:** Single-user local prototype without authentication.
+
+## Screenshots
+- **Environment Library:** `docs/screenshots/01-library.png`
+- **Planner & Dependency Map:** `docs/screenshots/02-planner.png`
+- **3-Action Bridge Deployment Plan:** `docs/screenshots/03-found-plan.png`
+- **Rollback Plan (from Step 3):** `docs/screenshots/04-rollback-plan.png`
+- **Blocked Plan Diagnostics:** `docs/screenshots/05-blocked-plan.png`
+
+## Code0 Experience
+See [docs/code0-experience.md](docs/code0-experience.md) for the template to record genuine Code0 VS Code extension activities, independent verification, and outcomes.
