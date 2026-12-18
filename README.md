@@ -7,7 +7,9 @@
 - **Explicit Compatibility Model:** Each release declares exact `api@version` contracts it provides and requires from named provider services.
 - **Deterministic BFS Planner:** Finds minimum-action compatible deployment sequences, supports intermediate bridge releases, and breaks equal-length ties deterministically.
 - **Blocked-Plan Diagnostics:** Reports `INVALID_BASELINE`, `INVALID_TARGET`, or `NO_COMPATIBLE_PATH` with unmet requirement details and sampled rejected transitions.
-- **Rollback Planner:** Computes compatible rollback paths back to the baseline from any selected step in a saved `FOUND` forward plan using explicitly declared `rollback` transitions.
+- **Interactive Release Sequence Matrix:** Visualizes every service across `Baseline` and `Step 1..N`, highlighting changed versions and synchronizing step selection with the Dependency Diagram, compatibility explanation, and contextual rollback action.
+- **Independent Deployment & Rollback Inspection:** Rollback plans render their own synchronized Dependency Diagram and selected-step inspector without altering the forward deployment selection.
+- **Historical Plan Inspection:** Saved plans store immutable model snapshots and can be inspected read-only with full matrix and graph synchronization.
 - **Atomic Revisions & Immutable Snapshots:** Prevents stale edits with `409 STALE_REVISION` checks and stores immutable model snapshots with every generated plan.
 - **Interactive Dependency Graph:** Visualizes services and contract satisfaction (satisfied vs. unmet) using React Flow.
 

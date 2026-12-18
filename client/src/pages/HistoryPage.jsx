@@ -11,6 +11,7 @@ export function HistoryPage() {
   const [page, setPage] = useState(1);
   const [total, setTotal] = useState(0);
   const [selectedPlan, setSelectedPlan] = useState(null);
+  const [selectedStepIndex, setSelectedStepIndex] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
@@ -25,14 +26,20 @@ export function HistoryPage() {
         api.listProjectPlans(id, filter, targetPage, limit),
       ]);
       const items = planList.items || [];
+      if (items.length === 0 && targetPage > 1) {
+        setPage(1);
+        return;
+      }
       setProject(proj);
       setPlans(items);
       setTotal(planList.pagination?.total ?? 0);
       if (items.length > 0) {
         const full = await api.getPlan(items[0].id);
         setSelectedPlan(full);
+        setSelectedStepIndex(full.status === 'FOUND' && (full.metrics?.actions ?? 0) > 0 ? 1 : 0);
       } else {
         setSelectedPlan(null);
+        setSelectedStepIndex(0);
       }
     } catch (err) {
       setError(err.message || 'Failed to load plan history.');
@@ -52,9 +59,15 @@ export function HistoryPage() {
     try {
       const full = await api.getPlan(planId);
       setSelectedPlan(full);
+      setSelectedStepIndex(full.status === 'FOUND' && (full.metrics?.actions ?? 0) > 0 ? 1 : 0);
     } catch (err) {
       setError(err.message || 'Failed to load plan details.');
     }
+  }
+
+  function handleFilterChange(nextMode) {
+    setModeFilter(nextMode);
+    setPage(1);
   }
 
   return (
@@ -74,21 +87,21 @@ export function HistoryPage() {
           <button
             type="button"
             className={`btn btn-sm ${modeFilter === '' ? 'btn-primary' : ''}`}
-            onClick={() => setModeFilter('')}
+            onClick={() => handleFilterChange('')}
           >
             All
           </button>
           <button
             type="button"
             className={`btn btn-sm ${modeFilter === 'deploy' ? 'btn-primary' : ''}`}
-            onClick={() => setModeFilter('deploy')}
+            onClick={() => handleFilterChange('deploy')}
           >
             Deploy
           </button>
           <button
             type="button"
             className={`btn btn-sm ${modeFilter === 'rollback' ? 'btn-primary' : ''}`}
-            onClick={() => setModeFilter('rollback')}
+            onClick={() => handleFilterChange('rollback')}
           >
             Rollback
           </button>
@@ -170,6 +183,8 @@ export function HistoryPage() {
           {selectedPlan ? (
             <PlanResultPanel
               plan={selectedPlan}
+              selectedStepIndex={selectedStepIndex}
+              onSelectStep={setSelectedStepIndex}
               title={`Snapshot Plan (Rev ${selectedPlan.projectRevision})`}
             />
           ) : (

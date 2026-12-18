@@ -66,10 +66,7 @@ export function PlannerPage() {
     try {
       const rb = await api.generateRollback(planId, stepIndex);
       setRollbackPlan(rb);
-      setRollbackSelectedStepIndex(0);
-      if (rb.status === 'FOUND') {
-        setGraphMode('rollback-step');
-      }
+      setRollbackSelectedStepIndex(rb.status === 'FOUND' && (rb.metrics?.actions ?? 0) > 0 ? 1 : 0);
     } catch (err) {
       setError(err.message || 'Failed to generate rollback plan.');
     } finally {
@@ -95,8 +92,6 @@ export function PlannerPage() {
   const activeGraphState =
     graphMode === 'target'
       ? project.target
-      : graphMode === 'rollback-step' && rollbackPlan?.steps?.[rollbackSelectedStepIndex]
-      ? rollbackPlan.steps[rollbackSelectedStepIndex].state
       : graphMode === 'step' && plan?.steps?.[selectedStepIndex]
       ? plan.steps[selectedStepIndex].state
       : project.baseline;
@@ -104,8 +99,6 @@ export function PlannerPage() {
   const graphLabel =
     graphMode === 'target'
       ? 'Target State'
-      : graphMode === 'rollback-step' && rollbackPlan?.steps?.[rollbackSelectedStepIndex]
-      ? `Rollback Step ${rollbackSelectedStepIndex}`
       : graphMode === 'step' && plan?.steps?.[selectedStepIndex]
       ? `Step ${selectedStepIndex}`
       : 'Current (Baseline) State';
@@ -231,7 +224,6 @@ export function PlannerPage() {
           rollbackSelectedStepIndex={rollbackSelectedStepIndex}
           onSelectRollbackStep={(idx) => {
             setRollbackSelectedStepIndex(idx);
-            setGraphMode('rollback-step');
           }}
           graphNode={plan.status === 'FOUND' ? graphElement : null}
         />

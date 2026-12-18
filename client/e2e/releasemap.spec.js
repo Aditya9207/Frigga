@@ -48,11 +48,23 @@ test.describe('ReleaseMap Refined UI Verification', () => {
     await page.getByRole('button', { name: 'Generate Rollback from Step 3' }).click();
     await expect(page.getByRole('heading', { name: 'Rollback Plan (from Step 3)' })).toBeVisible();
 
+    // Independent selection: forward remains on Step 3 while rollback has its own Step 1 & graph
+    await expect(page.getByText('Dependency Diagram — Step 3')).toBeVisible();
+    await expect(page.getByText('Dependency Diagram — Rollback Step 1')).toBeVisible();
+
     await page.screenshot({ path: `${SCREENSHOT_DIR}/04-rollback-plan.png`, fullPage: true });
 
-    // Check Plan History auto-selects most recent plan and persists across refresh
+    // Check Plan History auto-selects most recent plan, supports matrix selection, and persists across refresh
     await page.getByRole('link', { name: 'Plan History' }).click();
     await expect(page.getByRole('heading', { name: /Plan History/ })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /Snapshot Plan/ })).toBeVisible();
+    const historyMatrix = page.getByRole('region', { name: 'Release Sequence Matrix' });
+    await expect(historyMatrix).toBeVisible();
+    await historyMatrix.getByRole('button', { name: /Step 2/ }).click();
+    await expect(page.getByText('Dependency Diagram — Rollback Step 2')).toBeVisible();
+
+    // Filter resets and preserves inspection
+    await page.getByRole('button', { name: 'Deploy', exact: true }).click();
     await expect(page.getByRole('heading', { name: /Snapshot Plan/ })).toBeVisible();
     await page.reload();
     await expect(page.getByRole('heading', { name: /Snapshot Plan/ })).toBeVisible();

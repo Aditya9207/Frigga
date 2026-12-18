@@ -1,4 +1,5 @@
 import { ReleaseSequenceMatrix } from './ReleaseSequenceMatrix.jsx';
+import { DependencyGraph } from './DependencyGraph.jsx';
 
 function getServiceName(model, serviceId) {
   return model?.services?.find((s) => s.id === serviceId)?.name || serviceId;
@@ -130,12 +131,20 @@ export function PlanResultPanel({
             className="inspection-grid"
             style={{
               display: 'grid',
-              gridTemplateColumns: graphNode ? '1.35fr 1fr' : '1fr',
+              gridTemplateColumns: '1.35fr 1fr',
               gap: '1rem',
               alignItems: 'start',
             }}
           >
-            {graphNode && <div>{graphNode}</div>}
+            <div>
+              {graphNode || (
+                <DependencyGraph
+                  project={model}
+                  activeState={selectedStep?.state || plan.start}
+                  viewLabel={`${isRollback ? 'Rollback ' : ''}Step ${selectedStep?.index ?? 0}`}
+                />
+              )}
+            </div>
 
             <div
               style={{
