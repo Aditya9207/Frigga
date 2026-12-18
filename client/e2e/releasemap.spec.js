@@ -97,14 +97,20 @@ test.describe('ReleaseMap Refined UI Verification', () => {
     await expect(page.getByRole('heading', { name: /3\. Allowed Transitions/ })).toBeVisible();
 
     await page.getByRole('button', { name: '+ Add Service' }).click();
+    await page.getByRole('button', { name: '+ Add Service' }).click();
+    // Remove middle service (service-2) and add another -> should not duplicate service-3
+    await page.getByRole('button', { name: 'Remove' }).nth(1).click();
+    await page.getByRole('button', { name: '+ Add Service' }).click();
     await expect(page.getByText('Unsaved changes')).toBeVisible();
     await page.getByRole('button', { name: 'Save Configuration' }).click();
     await expect(page.getByText('Saved')).toBeVisible();
     await expect(page.getByText('Rev 2')).toBeVisible();
 
-    // Back to Planner & mobile viewport check
+    // Back to Planner & mobile/tablet viewport check
     await page.getByRole('link', { name: '← Back to Planner' }).click();
-    await page.setViewportSize({ width: 390, height: 844 });
-    await expect(page.getByRole('button', { name: 'Generate Deployment Plan' })).toBeVisible();
+    for (const width of [390, 768]) {
+      await page.setViewportSize({ width, height: 844 });
+      await expect(page.getByRole('button', { name: 'Generate Deployment Plan' })).toBeVisible();
+    }
   });
 });

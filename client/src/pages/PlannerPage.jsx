@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { api } from '../api/client.js';
 import { DependencyGraph } from '../components/DependencyGraph.jsx';
@@ -18,7 +18,7 @@ export function PlannerPage() {
   const [rollbackPlan, setRollbackPlan] = useState(null);
   const [rollbackSelectedStepIndex, setRollbackSelectedStepIndex] = useState(0);
 
-  async function loadProject() {
+  const loadProject = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
@@ -29,11 +29,14 @@ export function PlannerPage() {
     } finally {
       setLoading(false);
     }
-  }
+  }, [id]);
 
   useEffect(() => {
-    loadProject();
-  }, [id]);
+    const timer = setTimeout(() => {
+      void loadProject();
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [loadProject]);
 
   async function handleGeneratePlan() {
     if (!project) return;

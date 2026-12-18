@@ -8,23 +8,30 @@ import { primaryBridgeFixture, directOnlyBlockedFixture } from '../src/fixtures/
 
 const testUri = process.env.TEST_MONGODB_URI || 'mongodb://127.0.0.1:27017/releasemap_test';
 
-if (!testUri.includes('test')) {
-  throw new Error(`Refusing to run integration tests against non-test DB: ${testUri}`);
+function assertSafeTestDatabase(dbName) {
+  if (!dbName || !dbName.endsWith('_test')) {
+    throw new Error(`Refusing destructive test operations against non-test database: "${dbName}"`);
+  }
 }
 
 const app = createApp();
 
 beforeAll(async () => {
   await mongoose.connect(testUri);
+  assertSafeTestDatabase(mongoose.connection.name);
 });
 
 afterAll(async () => {
-  await Project.deleteMany({});
-  await Plan.deleteMany({});
-  await mongoose.disconnect();
+  if (mongoose.connection.readyState === 1) {
+    assertSafeTestDatabase(mongoose.connection.name);
+    await Project.deleteMany({});
+    await Plan.deleteMany({});
+    await mongoose.disconnect();
+  }
 });
 
 beforeEach(async () => {
+  assertSafeTestDatabase(mongoose.connection.name);
   await Project.deleteMany({});
   await Plan.deleteMany({});
 });

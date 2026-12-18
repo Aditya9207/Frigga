@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { api, ApiError } from '../api/client.js';
+import { generateNextServiceId, generateNextReleaseId } from '../utils/idGenerators.js';
 
 export function ConfigPage() {
   const { id } = useParams();
@@ -14,7 +15,7 @@ export function ConfigPage() {
   const [selectedServiceId, setSelectedServiceId] = useState(null);
   const [selectedReleaseId, setSelectedReleaseId] = useState(null);
 
-  async function loadProject() {
+  const loadProject = useCallback(async () => {
     setLoading(true);
     setError(null);
     setStaleConflict(false);
@@ -32,11 +33,14 @@ export function ConfigPage() {
     } finally {
       setLoading(false);
     }
-  }
+  }, [id]);
 
   useEffect(() => {
-    loadProject();
-  }, [id]);
+    const timer = setTimeout(() => {
+      void loadProject();
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [loadProject]);
 
   const isDirty =
     savedProject &&
@@ -190,12 +194,11 @@ export function ConfigPage() {
               className="btn btn-sm"
               disabled={draft.services.length >= 6}
               onClick={() => {
-                const idx = draft.services.length + 1;
-                const newId = `service-${idx}`;
+                const newId = generateNextServiceId(draft.services);
                 updateDraft((d) => {
                   d.services.push({
                     id: newId,
-                    name: `Service ${idx}`,
+                    name: `Service ${newId.replace('service-', '')}`,
                     releases: [{ id: 'v1', provides: [], requires: [] }],
                     transitions: [],
                   });
@@ -225,8 +228,20 @@ export function ConfigPage() {
                   cursor: 'pointer',
                 }}
               >
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
-                  <strong style={{ fontSize: '0.9rem' }}>{svc.name}</strong>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', marginBottom: '0.5rem' }}>
+                  <input
+                    aria-label={`Service name for ${svc.id}`}
+                    className="input"
+                    style={{ fontWeight: 600, fontSize: '0.88rem', padding: '0.25rem 0.45rem' }}
+                    value={svc.name}
+                    onClick={(e) => e.stopPropagation()}
+                    onChange={(e) =>
+                      updateDraft((d) => {
+                        const targetSvc = d.services.find((x) => x.id === svc.id);
+                        if (targetSvc) targetSvc.name = e.target.value;
+                      })
+                    }
+                  />
                   {draft.services.length > 1 && (
                     <button
                       type="button"
@@ -301,7 +316,7 @@ export function ConfigPage() {
                 className="btn btn-sm"
                 disabled={selectedService.releases.length >= 3}
                 onClick={() => {
-                  const nextRelId = `v${selectedService.releases.length + 1}`;
+                  const nextRelId = generateNextReleaseId(selectedService.releases);
                   updateDraft((d) => {
                     const s = d.services.find((x) => x.id === selectedService.id);
                     if (s) s.releases.push({ id: nextRelId, provides: [], requires: [] });

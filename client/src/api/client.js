@@ -57,9 +57,12 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ expectedRevision }),
     }),
-  listProjectPlans: (projectId, mode = '') => {
-    const query = mode ? `?mode=${encodeURIComponent(mode)}` : '';
-    return request(`/projects/${projectId}/plans${query}`);
+  listProjectPlans: (projectId, mode = '', page = 1, limit = 10) => {
+    const params = new URLSearchParams();
+    if (mode) params.set('mode', mode);
+    params.set('page', String(page));
+    params.set('limit', String(limit));
+    return request(`/projects/${projectId}/plans?${params.toString()}`);
   },
   getPlan: (planId) => request(`/plans/${planId}`),
   generateRollback: (planId, stepIndex) =>

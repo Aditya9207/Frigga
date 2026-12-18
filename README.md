@@ -22,7 +22,8 @@
 client/src/
   api/client.js          # Fetch wrapper & typed ApiError
   components/            # DependencyGraph (React Flow), PlanResultPanel
-  pages/                 # LibraryPage, WorkspacePage, HistoryPage
+  pages/                 # LibraryPage, PlannerPage, ConfigPage, HistoryPage
+  utils/idGenerators.js  # Unique service & release ID helpers
 
 server/src/
   engine/                # Pure JS solver (no Express/MongoDB imports)
@@ -51,8 +52,8 @@ Edit `server/.env` and `client/.env` if your MongoDB URI or ports differ from th
 
 ### 2. Install Dependencies
 ```bash
-cd server && npm install
-cd ../client && npm install
+cd server && npm ci
+cd ../client && npm ci
 ```
 
 ### 3. Seed Demonstration Data
@@ -113,11 +114,21 @@ cd client && npm run build
 - **Prototype Scope:** Single-user local prototype without authentication.
 
 ## Screenshots
-- **Environment Library:** `docs/screenshots/01-library.png`
-- **Planner & Dependency Map:** `docs/screenshots/02-planner.png`
-- **3-Action Bridge Deployment Plan:** `docs/screenshots/03-found-plan.png`
-- **Rollback Plan (from Step 3):** `docs/screenshots/04-rollback-plan.png`
-- **Blocked Plan Diagnostics:** `docs/screenshots/05-blocked-plan.png`
+
+### Environment Library
+![Environment Library](docs/screenshots/01-library.png)
+
+### Planner & Dependency Map
+![Planner and Dependency Map](docs/screenshots/02-planner.png)
+
+### 3-Action Bridge Deployment Plan
+![3-Action Bridge Deployment Plan](docs/screenshots/03-found-plan.png)
+
+### Rollback Plan (from Step 3)
+![Rollback Plan](docs/screenshots/04-rollback-plan.png)
+
+### Blocked Plan Diagnostics
+![Blocked Plan Diagnostics](docs/screenshots/05-blocked-plan.png)
 
 ## Code0 Experience
 See [docs/code0-experience.md](docs/code0-experience.md) for the template to record genuine Code0 VS Code extension activities, independent verification, and outcomes.

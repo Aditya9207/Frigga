@@ -185,6 +185,16 @@ a:hover {
   }
 }
 
+@media (max-width: 900px) {
+  .container {
+    padding: 1rem;
+  }
+  .library-grid,
+  .history-grid {
+    grid-template-columns: 1fr !important;
+  }
+}
+
 .alert {
   padding: 0.75rem 1rem;
   border-radius: 6px;

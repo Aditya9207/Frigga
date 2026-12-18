@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { api } from '../api/client.js';
 
@@ -23,28 +23,36 @@ const DEMO_DESCRIPTIONS = {
 export function LibraryPage() {
   const navigate = useNavigate();
   const [projects, setProjects] = useState([]);
+  const [page, setPage] = useState(1);
+  const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [creating, setCreating] = useState(false);
   const [newName, setNewName] = useState('');
   const [newDesc, setNewDesc] = useState('');
 
-  async function loadProjects() {
+  const limit = 50;
+
+  const loadProjects = useCallback(async (targetPage = page) => {
     setLoading(true);
     setError(null);
     try {
-      const data = await api.listProjects();
+      const data = await api.listProjects(targetPage, limit);
       setProjects(data.items || []);
+      setTotal(data.pagination?.total ?? 0);
     } catch (err) {
       setError(err.message || 'Failed to load environments.');
     } finally {
       setLoading(false);
     }
-  }
+  }, [page]);
 
   useEffect(() => {
-    loadProjects();
-  }, []);
+    const timer = setTimeout(() => {
+      void loadProjects(page);
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [loadProjects, page]);
 
   async function handleCreate(e) {
     e.preventDefault();
@@ -102,7 +110,7 @@ export function LibraryPage() {
         </div>
       )}
 
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 320px', gap: '1.5rem', alignItems: 'start' }}>
+      <div className="library-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 320px', gap: '1.5rem', alignItems: 'start' }}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
           {/* Demonstrations */}
           <section className="panel">
@@ -199,6 +207,24 @@ export function LibraryPage() {
                     </div>
                   </div>
                 ))}
+              </div>
+            )}
+            {total > limit && (
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '0.85rem' }}>
+                <button type="button" className="btn btn-sm" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
+                  Previous
+                </button>
+                <span className="mono" style={{ fontSize: '0.78rem', color: '#64748b' }}>
+                  Page {page} of {Math.ceil(total / limit)}
+                </span>
+                <button
+                  type="button"
+                  className="btn btn-sm"
+                  disabled={page * limit >= total}
+                  onClick={() => setPage((p) => p + 1)}
+                >
+                  Next
+                </button>
               </div>
             )}
           </section>

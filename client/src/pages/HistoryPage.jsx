@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { api } from '../api/client.js';
 import { PlanResultPanel } from '../components/PlanResultPanel.jsx';
@@ -8,21 +8,26 @@ export function HistoryPage() {
   const [project, setProject] = useState(null);
   const [plans, setPlans] = useState([]);
   const [modeFilter, setModeFilter] = useState('');
+  const [page, setPage] = useState(1);
+  const [total, setTotal] = useState(0);
   const [selectedPlan, setSelectedPlan] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
-  async function loadHistory(filter = modeFilter) {
+  const limit = 10;
+
+  const loadHistory = useCallback(async (filter = modeFilter, targetPage = page) => {
     setLoading(true);
     setError(null);
     try {
       const [proj, planList] = await Promise.all([
         api.getProject(id),
-        api.listProjectPlans(id, filter),
+        api.listProjectPlans(id, filter, targetPage, limit),
       ]);
       const items = planList.items || [];
       setProject(proj);
       setPlans(items);
+      setTotal(planList.pagination?.total ?? 0);
       if (items.length > 0) {
         const full = await api.getPlan(items[0].id);
         setSelectedPlan(full);
@@ -34,11 +39,14 @@ export function HistoryPage() {
     } finally {
       setLoading(false);
     }
-  }
+  }, [id, modeFilter, page]);
 
   useEffect(() => {
-    loadHistory(modeFilter);
-  }, [id, modeFilter]);
+    const timer = setTimeout(() => {
+      void loadHistory(modeFilter, page);
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [loadHistory, modeFilter, page]);
 
   async function handleInspectPlan(planId) {
     try {
@@ -89,7 +97,7 @@ export function HistoryPage() {
 
       {error && <div className="alert alert-danger">{error}</div>}
 
-      <div style={{ display: 'grid', gridTemplateColumns: '380px 1fr', gap: '1rem', alignItems: 'start' }}>
+      <div className="history-grid" style={{ display: 'grid', gridTemplateColumns: '380px 1fr', gap: '1rem', alignItems: 'start' }}>
         <div className="panel">
           <h2 style={{ margin: '0 0 0.75rem', fontSize: '1rem' }}>Saved Plans</h2>
           {loading ? (
@@ -136,6 +144,24 @@ export function HistoryPage() {
                   </div>
                 );
               })}
+            </div>
+          )}
+          {total > limit && (
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '0.85rem' }}>
+              <button type="button" className="btn btn-sm" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
+                Previous
+              </button>
+              <span className="mono" style={{ fontSize: '0.78rem', color: '#64748b' }}>
+                Page {page} of {Math.ceil(total / limit)}
+              </span>
+              <button
+                type="button"
+                className="btn btn-sm"
+                disabled={page * limit >= total}
+                onClick={() => setPage((p) => p + 1)}
+              >
+                Next
+              </button>
             </div>
           )}
         </div>
