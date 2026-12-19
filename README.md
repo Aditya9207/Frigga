@@ -84,7 +84,7 @@ Run unit and API integration tests (uses `TEST_MONGODB_URI` so development data 
 ```bash
 cd server && npm test
 ```
-*Actual result:* **16/16 passed** (`tests/engine.test.js`: 11 unit tests; `tests/api.test.js`: 5 Supertest + MongoDB integration tests).
+*Actual result:* **17/17 passed** (`tests/engine.test.js`: 12 unit tests; `tests/api.test.js`: 5 Supertest + MongoDB integration tests).
 
 Run Playwright end-to-end tests (with both backend and frontend running):
 ```bash
