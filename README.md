@@ -29,25 +29,6 @@
 - **Planning engine:** Uses BFS and API contract validation to identify the shortest compatible deployment or rollback sequence.
 - **Database layer:** Stores project configurations and generated plans in MongoDB using Mongoose.
 
-```
-client/src/
-  api/client.js          # Fetch wrapper & typed ApiError
-  components/            # DependencyGraph (React Flow), PlanResultPanel
-  pages/                 # LibraryPage, PlannerPage, ConfigPage, HistoryPage
-  utils/idGenerators.js  # Unique service & release ID helpers
-
-server/src/
-  engine/                # Pure JS solver (no Express/MongoDB imports)
-    validateModel.js     # Zod + referential integrity validation
-    compileModel.js      # Sorted lookup maps for deterministic search
-    checkCompatibility.js# State-level contract satisfaction checker
-    findPlan.js          # BFS planner, diagnostics, path reconstruction
-  models/                # Mongoose schemas (Project, Plan)
-  services/              # Atomic revision updates & plan snapshot persistence
-  routes/                # Express REST endpoints (/api/projects, /api/plans)
-  fixtures/              # Seeded demo scenarios (bridge, direct-blocked, non-reversible, already-at-target)
-```
-
 ## Setup & Installation
 
 ### Prerequisites
