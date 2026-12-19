@@ -139,4 +139,13 @@ cd client && npm run build
 ![Plan History](docs/screenshots/07-history.png)
 
 ## Code0 Experience
-See [docs/code0-experience.md](docs/code0-experience.md) for the template to record genuine Code0 VS Code extension activities, independent verification, and outcomes.
+
+Code0 was used for three development activities:
+
+1. Architecture and workflow analysis.
+2. BFS edge-case identification and regression testing.
+3. Compatibility engine and limitation review.
+
+See [Code0 Development Experience](docs/code0-experience.md)
+for the tasks performed, AI contributions, independent
+verification, outcomes, and tool limitations.
