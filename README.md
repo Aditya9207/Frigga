@@ -20,6 +20,15 @@
 - **Testing:** Vitest, Supertest
 
 ## Architecture
+
+![ReleaseMap Architecture](docs/screenshots/architecture-diagram.png)
+
+- **Frontend:** Provides environment configuration, dependency visualization, deployment planning and plan history.
+- **API layer:** Handles HTTP requests, routing and error responses.
+- **Service layer:** Manages configuration, revision checks, plan generation and snapshot persistence.
+- **Planning engine:** Uses BFS and API contract validation to identify the shortest compatible deployment or rollback sequence.
+- **Database layer:** Stores project configurations and generated plans in MongoDB using Mongoose.
+
 ```
 client/src/
   api/client.js          # Fetch wrapper & typed ApiError
